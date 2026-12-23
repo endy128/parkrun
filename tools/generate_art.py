@@ -362,18 +362,18 @@ def make_buttons():
                         if d <= 23.5 and not pressed:
                             c.px[y, x] = (24, 16, 32, 110)
             ink = "#30060c" if pressed else "#f8e030"
-            for i in range(-13, 14):
-                for t in range(8):
-                    x = 20 + abs(i) + t
-                    c.put(x if name == "left" else size - 1 - x, 27 + i, ink)
+            for i in range(14):  # 20 x 28 pixels, exactly in the middle
+                for x in range(18 + i, 18 + i + 7):
+                    for y in (27 - i, 28 + i):
+                        c.put(x if name == "left" else size - 1 - x, y, ink)
             c.save(f"button_{name}{'_pressed' if pressed else ''}.png")
     c = Canvas(22, 22)
     for y in range(22):
         for x in range(22):
             d = math.hypot(x - 10.5, y - 10.5)
             if d <= 10.8:
-                c.put(x, y, "#30060c" if d > 9.6 else "#f8e030" if d > 7.900 else "#582c10")
-    c.rows(8, 5, [".YYYY.", "YY..YY", "....YY", "...YY.", "..YY..", "..YY..", "......", "..YY..", "..YY.."], {"Y": "#f8e030"})
+                c.put(x, y, "#30060c" if d > 9.6 else "#f8e030" if d > 7.9 else "#582c10")
+    c.rows(8, 6, [".YYYY.", "YY..YY", "....YY", "...YY.", "..YY..", "..YY..", "......", "..YY..", "..YY.."], {"Y": "#f8e030"})
     c.save("button_help.png")
 
 
@@ -408,7 +408,7 @@ def make_font(name, scale):
                     c.put(ox + x + dx, oy + y + dy, "#200810")
         for x, y in ink:
             c.put(ox + x, oy + y, "#ffffff")
-        for letter in {char, char.lower()}:
+        for letter in sorted({char, char.lower()}):
             lines.append(f"char id={ord(letter)} x={ox} y={oy} width={cell_w} height={cell_h} xoffset=-1 yoffset=0 "
                          f"xadvance={6 * scale} page=0 chnl=15")
     c.save(f"{name}.png")
