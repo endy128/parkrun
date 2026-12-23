@@ -56,6 +56,7 @@ func _check(ok: bool, what: String) -> void:
 
 
 func _test_screen(screen: String, size: Vector2i) -> void:
+	DirAccess.remove_absolute(HighScores.path) # Every screen starts with an empty table.
 	root.size = size
 	for i in 30: # A real window manager takes a moment.
 		await process_frame
