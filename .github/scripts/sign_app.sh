@@ -27,19 +27,24 @@ else
   [ "$kind" = appstore ] || fail "This profile has no devices in it. Installing directly needs an ad hoc one"
 fi
 
-# The app may only claim what the profile allows, and a wildcard must be filled in.
+# The app may only claim what the profile allows. The project has a placeholder
+# bundle ID, so take the real one from the profile and keep it out of the log.
 entitlements="$work/entitlements.plist"
 /usr/libexec/PlistBuddy -x -c 'Print :Entitlements' "$work/profile.plist" > "$entitlements"
 bundle_id=$(plist "$app/Info.plist" 'Print :CFBundleIdentifier')
 allowed=$(plist "$entitlements" 'Print :application-identifier')
 team=${allowed%%.*}
 case "${allowed#*.}" in
-  "$bundle_id") ;;
   '*')
-    [ "$kind" = adhoc ] || fail "TestFlight needs a profile made for $bundle_id, not a wildcard one"
+    [ "$kind" = adhoc ] || fail "TestFlight needs a profile made for the app's own bundle ID, not a wildcard one"
     plist "$entitlements" "Set :application-identifier $team.$bundle_id"
     ;;
-  *) fail "The provisioning profile is for ${allowed#*.}, not $bundle_id" ;;
+  *.parcrun)
+    bundle_id=${allowed#*.}
+    echo "::add-mask::$bundle_id"
+    plist "$app/Info.plist" "Set :CFBundleIdentifier $bundle_id"
+    ;;
+  *) fail "The provisioning profile is for a different app: its bundle ID does not end in .parcrun" ;;
 esac
 
 security create-keychain -p "$keychain_password" "$keychain"

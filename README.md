@@ -42,7 +42,7 @@ This needs some one-time setup. The secrets belong to the repo's owner, so first
    gh secret set IOS_CERT_PASSWORD
    ```
 
-2. On [developer.apple.com](https://developer.apple.com/account/resources/profiles/list) add an **App Store Connect** distribution profile for `com.robotdevl1.parcrun` using that certificate. Wildcard and ad hoc profiles do not work here.
+2. On [developer.apple.com](https://developer.apple.com/account/resources/profiles/list) add an **App Store Connect** distribution profile for your own bundle ID, such as `com.example.parcrun`, using that certificate. It has to end in `.parcrun`. Wildcard and ad hoc profiles do not work here.
 
    ```sh
    base64 -w0 Parcrun_App_Store.mobileprovision | gh secret set IOS_APPSTORE_PROFILE_BASE64
@@ -56,7 +56,7 @@ This needs some one-time setup. The secrets belong to the repo's owner, so first
    gh secret set APPSTORE_ISSUER_ID   # shown above the list of keys
    ```
 
-4. The app has to exist in App Store Connect with the bundle ID `com.robotdevl1.parcrun`.
+4. The app has to exist in App Store Connect with that same bundle ID. The project only has a placeholder; the real ID is read from the profile when the app is signed.
 
 The certificate and profile last a year. For a new release, raise `config/version` in `project.godot`; build numbers take care of themselves.
 
