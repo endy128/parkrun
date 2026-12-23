@@ -23,6 +23,7 @@ var _only := ""
 
 func _initialize() -> void:
 	Input.emulate_touch_from_mouse = true # Shows the touch buttons on a desktop.
+	HighScores.path = "user://test_scores_%d.cfg" % OS.get_process_id() # Not the real ones.
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shots="):
 			_shots = arg.trim_prefix("--shots=")
@@ -41,6 +42,8 @@ func _run() -> void:
 				size = Vector2i((Vector2(size) / pixel_size).ceil()) * 2
 			await _test_screen(screen, size)
 	_test_handling()
+	_test_high_scores()
+	DirAccess.remove_absolute(HighScores.path)
 	await create_timer(0.2).timeout
 	print("FAILED: %d" % _failures if _failures else "All checks passed")
 	quit(1 if _failures else 0)
@@ -74,7 +77,10 @@ func _test_screen(screen: String, size: Vector2i) -> void:
 	await process_frame
 	await _shot(screen + "_help")
 	_check(help.get_global_rect().end.y <= view.y, screen + ": help fits")
-	hud._help_button.button_pressed = false
+	hud._scores_button.button_pressed = true
+	_check(hud._score_table.visible and not help.visible, screen + ": only one panel opens at a time")
+	hud._scores_button.button_pressed = false
+	_check(hud._start_button.visible and hud._message.visible, screen + ": closing a panel goes back to the menu")
 	await _shot(screen + "_menu")
 	_check(main.scroll_speed == main.START_SPEED, screen + ": speed does not creep up in the menu")
 
@@ -136,6 +142,7 @@ func _test_screen(screen: String, size: Vector2i) -> void:
 		await _shot("%s_crash_%d" % [screen, i])
 	_check(not hud._start_button.visible, screen + ": no restarting in the middle of the explosion")
 	await create_timer(2.0).timeout
+	await _test_name_entry(screen, main, hud, view)
 	_check(hud._start_button.visible, screen + ": can play again")
 	_check(dog.position.x == 0.0 and dog._car.modulate == Color.WHITE and not dog._explosion.visible
 			and dog._wheels[0].position == Vector2(-14, -16), screen + ": the car is repaired")
@@ -239,6 +246,71 @@ func _test_near_miss(screen: String, main: Node, dog: Dog) -> void:
 
 func _layout(main: Node) -> Array:
 	return main._hedges.map(func(hedge: Hedge) -> Vector2: return hedge.position)
+
+
+func _test_name_entry(screen: String, main: Node, hud: HUD, view: Vector2) -> void:
+	var entry: NameEntry = hud._name_entry
+	_check(entry.visible and not hud._start_button.visible, screen + ": a high score asks for a name")
+	var full: Dictionary = {"name": "WWWWWWWW", "score": 9999} # The widest there can be.
+	for i in HighScores.PLACES - 1:
+		hud.high_scores.entries.append(full)
+	while entry.player:
+		entry.backspace()
+	for letter in "FREYA":
+		await _tap(entry._keys.get_child(NameEntry.LETTERS.find(letter)))
+	_check(entry.player == "FREYA", "%s: tapping the keys spells %s" % [screen, entry.player])
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_X
+	key.unicode = "x".unicode_at(0)
+	Input.parse_input_event(key)
+	await process_frame
+	await process_frame
+	_check(entry.player == "FREYAX", screen + ": a real keyboard works")
+	_check(not main.playing, screen + ": typing does not start the game")
+	await _tap(entry._keys.get_child(NameEntry.LETTERS.length())) # Del
+	await _shot(screen + "_name")
+	_check(Rect2(Vector2.ZERO, view).encloses(entry.get_global_rect()), screen + ": name entry fits")
+	_check(entry.get_global_rect().end.y <= hud.controls_top(), screen + ": name entry is clear of the steering buttons")
+	await _tap(entry._keys.get_child(NameEntry.LETTERS.length() + 1)) # OK
+	await process_frame
+	await _shot(screen + "_table")
+	var table := hud._score_table.get_global_rect()
+	_check(hud._score_table.visible and not entry.visible, screen + ": the table shows the new score")
+	_check(Rect2(Vector2.ZERO, view).encloses(table), screen + ": the table fits")
+	_check(not table.intersects(hud._start_button.get_global_rect()), screen + ": the table does not cover the start button")
+	var saved := HighScores.new()
+	_check(saved.entries[-1] == {"name": "FREYA", "score": main.score} and saved.last_name == "FREYA",
+			screen + ": the score is still there next time")
+
+
+func _tap(button: Control) -> void:
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = root.get_final_transform() * button.get_global_rect().get_center()
+		Input.parse_input_event(event)
+		await process_frame
+		await process_frame
+
+
+func _test_high_scores() -> void:
+	DirAccess.remove_absolute(HighScores.path)
+	var scores := HighScores.new()
+	_check(scores.entries.is_empty() and not scores.qualifies(0) and scores.qualifies(1), "any score gets into an empty table")
+	for score in [10, 50, 30, 20, 40]:
+		scores.add("dog %d" % score, score)
+	_check(scores.entries.map(func(entry: Dictionary) -> int: return entry.score) == [50, 40, 30, 20, 10], "scores are in order")
+	_check(not scores.qualifies(10) and scores.qualifies(11), "a full table must be beaten")
+	_check(scores.add("much too long", 50) == 1 and scores.entries.size() == 5, "ties go below, and the last one drops off")
+	_check(scores.entries[1].name == "MUCH TOO", "long names are cut")
+	_check(scores.add("  ", 60) == 0 and scores.entries[0].name == HighScores.NOBODY, "blank names are filled in")
+	_check(HighScores.new().entries == scores.entries, "scores survive a restart")
+	var file := FileAccess.open(HighScores.path, FileAccess.WRITE)
+	file.store_string("[scores]\nentries=[1, {\"name\": 3}, {\"name\": \"OK\", \"score\": 7}]\n")
+	file.close()
+	_check(HighScores.new().entries == [{"name": "OK", "score": 7}], "damaged entries are skipped")
 
 
 func _touch(button: TouchScreenButton, pressed: bool) -> void:

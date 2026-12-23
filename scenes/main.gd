@@ -84,7 +84,7 @@ func _on_hedge_hit() -> void:
 	_shake()
 	await _hud.show_game_over()
 	_reset_park()
-	_hud.show_menu()
+	_hud.show_menu(score)
 
 
 func _on_hedge_passed() -> void:

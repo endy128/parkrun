@@ -14,6 +14,9 @@
 [ext_resource type="AudioStream" path="res://assets/the_field_of_dreams.mp3" id="12"]
 [ext_resource type="PackedScene" path="res://scenes/puddle.tscn" id="13"]
 [ext_resource type="PackedScene" path="res://scenes/bone.tscn" id="14"]
+[ext_resource type="Texture2D" path="res://assets/button_scores.png" id="15"]
+[ext_resource type="PackedScene" path="res://scenes/score_table.tscn" id="16"]
+[ext_resource type="PackedScene" path="res://scenes/name_entry.tscn" id="17"]
 
 [sub_resource type="RectangleShape2D" id="touch"]
 size = Vector2(80, 96)
@@ -156,6 +159,36 @@ text = "SFX by: audible-edge (Tom Haigh) & Blender Foundation (CC BY 3.0)
 \"The Field Of Dreams\" music by pauliuw (CC0 1.0)"
 horizontal_alignment = 1
 autowrap_mode = 2
+
+[node name="ScoreTable" parent="HUD/SafeArea" instance=ExtResource("16")]
+visible = false
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 4.0
+offset_top = 30.0
+offset_right = -4.0
+grow_horizontal = 2
+
+[node name="NameEntry" parent="HUD/SafeArea" instance=ExtResource("17")]
+visible = false
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 4.0
+offset_top = 30.0
+offset_right = -4.0
+grow_horizontal = 2
+
+[node name="ScoresButton" type="TextureButton" parent="HUD/SafeArea"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 26.0
+offset_bottom = 26.0
+focus_mode = 0
+toggle_mode = true
+texture_normal = ExtResource("15")
 
 [node name="HelpButton" type="TextureButton" parent="HUD/SafeArea"]
 layout_mode = 1

@@ -516,14 +516,17 @@ def make_buttons():
                     for y in (27 - i, 28 + i):
                         c.put(x if name == "left" else size - 1 - x, y, ink)
             c.save(f"button_{name}{'_pressed' if pressed else ''}.png")
-    c = Canvas(22, 22)
-    for y in range(22):
-        for x in range(22):
-            d = math.hypot(x - 10.5, y - 10.5)
-            if d <= 10.8:
-                c.put(x, y, "#30060c" if d > 9.6 else "#f8e030" if d > 7.9 else "#582c10")
-    c.rows(8, 6, [".YYYY.", "YY..YY", "....YY", "...YY.", "..YY..", "..YY..", "......", "..YY..", "..YY.."], {"Y": "#f8e030"})
-    c.save("button_help.png")
+    question = [".YYYY.", "YY..YY", "....YY", "...YY.", "..YY..", "..YY..", "......", "..YY..", "..YY.."]
+    cup = ["YYYYYYYY", "Y.YYYY.Y", "Y.YYYY.Y", ".YYYYYY.", "..YYYY..", "...YY...", "...YY...", "..YYYY.."]
+    for name, symbol in (("help", question), ("scores", cup)):
+        c = Canvas(22, 22)
+        for y in range(22):
+            for x in range(22):
+                d = math.hypot(x - 10.5, y - 10.5)
+                if d <= 10.8:
+                    c.put(x, y, "#30060c" if d > 9.6 else "#f8e030" if d > 7.9 else "#582c10")
+        c.rows(11 - len(symbol[0]) // 2, (22 - len(symbol)) // 2, symbol, {"Y": "#f8e030"})
+        c.save(f"button_{name}.png")
 
 
 # A 5x7 arcade font: seven rows per glyph, five bits per row.

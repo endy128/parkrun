@@ -12,13 +12,14 @@ Written for my nephew and niece.
 
 Open the folder in Godot 4.8 and press play. Use the arrow keys, or the on-screen buttons on a phone.
 
+The five best scores are saved on the device, in `user://high_scores.cfg`.
+
 - `python3 tools/generate_art.py` redraws all the pixel art (needs Pillow and numpy).
 - `python3 tools/generate_sounds.py` remakes the explosion and bone sounds (needs numpy).
 - `godot --headless --path . --script res://tests/smoke_test.gd` plays the game on a range of screen shapes.
 
 ## Possible future additions
 
-- A saved best score
 - Squirrels that distract the dog
 - Unlockable dogs and cars
 

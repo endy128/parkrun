@@ -8,6 +8,10 @@ const TOUCH_BUTTON_SIZE := 56.0
 const TOUCH_MARGIN := 8.0
 const FADE_SECONDS := 0.2
 
+var high_scores := HighScores.new()
+
+var _final_score := 0
+
 @onready var _fade: ColorRect = $Fade
 @onready var _safe_area: Control = $SafeArea
 @onready var _score_label: Label = $SafeArea/ScoreLabel
@@ -15,13 +19,22 @@ const FADE_SECONDS := 0.2
 @onready var _start_button: Button = $SafeArea/StartButton
 @onready var _help_button: TextureButton = $SafeArea/HelpButton
 @onready var _help_panel: Control = $SafeArea/HelpPanel
+@onready var _scores_button: TextureButton = $SafeArea/ScoresButton
+@onready var _score_table: ScoreTable = $SafeArea/ScoreTable
+@onready var _name_entry: NameEntry = $SafeArea/NameEntry
 @onready var _touch_left: TouchScreenButton = $TouchLeft
 @onready var _touch_right: TouchScreenButton = $TouchRight
 
 
 func _ready() -> void:
 	_start_button.pressed.connect(_start)
-	_help_button.toggled.connect(_show_help)
+	_name_entry.entered.connect(_save_score)
+	_score_table.fill(high_scores.entries)
+	var panels := ButtonGroup.new() # Opening one panel closes the other.
+	panels.allow_unpress = true
+	for button: BaseButton in [_help_button, _scores_button]:
+		button.button_group = panels
+		button.toggled.connect(func(_on: bool) -> void: _update_panels())
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -44,10 +57,27 @@ func show_game_over() -> void:
 	await create_tween().tween_property(_fade, "color:a", 1.0, FADE_SECONDS).finished
 
 
-func show_menu() -> void:
+func show_menu(final_score: int) -> void:
 	create_tween().tween_property(_fade, "color:a", 0.0, FADE_SECONDS)
-	_start_button.show()
+	if high_scores.qualifies(final_score):
+		_final_score = final_score
+		_message.hide()
+		_name_entry.open(high_scores.last_name)
+	else:
+		_show_buttons()
+
+
+func _save_score(player: String) -> void:
+	var place := high_scores.add(player, _final_score)
+	_score_table.fill(high_scores.entries, place)
+	_show_buttons()
+	_scores_button.button_pressed = true
+
+
+func _show_buttons() -> void:
 	_help_button.show()
+	_scores_button.show()
+	_update_panels()
 
 
 ## Keeps everything clear of notches, rounded corners and the home bar.
@@ -81,14 +111,20 @@ func _safe_insets(window_size: Vector2) -> Vector4:
 
 
 func _start() -> void:
+	_help_button.button_pressed = false
+	_scores_button.button_pressed = false
 	_start_button.hide()
 	_help_button.hide()
+	_scores_button.hide()
 	_message.hide()
 	start_game.emit()
 
 
-func _show_help(shown: bool) -> void:
-	_help_panel.visible = shown
-	_score_label.visible = not shown
-	_message.visible = not shown
-	_start_button.visible = not shown
+func _update_panels() -> void:
+	var help := _help_button.button_pressed
+	var scores := _scores_button.button_pressed
+	_help_panel.visible = help
+	_score_table.visible = scores
+	_score_label.visible = not help
+	_message.visible = not help and not scores
+	_start_button.visible = not help
