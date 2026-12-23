@@ -13,7 +13,7 @@ const SPEED_UP := 1.0 ## Added to the scroll speed every second.
 const HEDGE_SPACING := 208.0
 const FIRST_HEDGE_DISTANCE := 253.0
 const PUDDLES_AFTER := 20 ## Hedges to pass before puddles start to appear.
-const PUDDLE_CHANCE := 0.35 ## For each new hedge after that.
+const PUDDLE_CHANCE := 1.0 / 7.0 ## For each new hedge after that.
 
 var playing := false
 var score := 0
