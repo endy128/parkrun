@@ -37,7 +37,7 @@ jobs:
         run: timeout 300 $RUNNER_TEMP/godot --headless --path . --script res://tests/smoke_test.gd
 
   ipa:
-    runs-on: macos-26
+    runs-on: macos-26-intel # the free Apple Silicon Macs are often all in use
     timeout-minutes: 40
     env:
       SIGNED: ${{ secrets.IOS_CERT_P12_BASE64 != '' && secrets.IOS_PROFILE_BASE64 != '' }}
@@ -49,19 +49,19 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/godot-cache
-          key: godot-${{ env.GODOT }}-macos-arm64-ios
+          key: godot-${{ env.GODOT }}-macos-x86_64-ios
 
       - name: Download Godot
         if: steps.godot.outputs.cache-hit != 'true'
         run: |
           mkdir -p ~/godot-cache "$RUNNER_TEMP/dl" && cd "$RUNNER_TEMP/dl"
           curl -fsSL --retry 3 "$RELEASE/SHA512-SUMS.txt" -o sums
-          for file in "Godot_v${GODOT}_macos.arm64.zip" "Godot_v${GODOT}_export_templates.tpz"; do
+          for file in "Godot_v${GODOT}_macos.x86_64.zip" "Godot_v${GODOT}_export_templates.tpz"; do
             curl -fsSLO --retry 3 "$RELEASE/$file" &
           done
           wait
           for file in Godot_*; do grep " $file\$" sums | shasum -a 512 -c -; done
-          unzip -q Godot_*_macos.arm64.zip -d ~/godot-cache
+          unzip -q Godot_*_macos.x86_64.zip -d ~/godot-cache
           unzip -qj Godot_*_export_templates.tpz templates/ios.zip templates/version.txt -d ~/godot-cache
           rm -rf "$RUNNER_TEMP/dl"
 
