@@ -55,6 +55,8 @@ security set-key-partition-list -S apple-tool:,apple: -k "$keychain_password" "$
 security list-keychains -d user -s "$keychain" login.keychain-db
 identity=$(security find-identity -v -p codesigning "$keychain" | awk '/^ *1\)/ {print $2}')
 [ -n "$identity" ] || fail "The .p12 has no valid signing certificate in it. It may have expired"
+python3 "$(dirname "$0")/cert_in_profile.py" "$work/profile.plist" "$identity" ||
+  fail "The .p12 holds a different certificate from the one the profile was made with"
 
 if [ -d "$app/Frameworks" ]; then
   find "$app/Frameworks" -mindepth 1 -maxdepth 1 -exec codesign --force --sign "$identity" --keychain "$keychain" {} \;
