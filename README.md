@@ -15,6 +15,13 @@ Open the folder in Godot 4.8 and press play. Use the arrow keys, or the on-scree
 - `python3 tools/generate_art.py` redraws all the pixel art (needs Pillow and numpy).
 - `godot --headless --path . --script res://tests/smoke_test.gd` plays the game on a range of screen shapes.
 
+## Possible future additions
+
+- A saved best score
+- Bones to collect
+- Squirrels that distract the dog
+- Unlockable dogs and cars
+
 ## Building for iPhone
 
 GitHub Actions builds an `.ipa` on every push to `main`. Download `parcrun-ipa` from the bottom of the run's page.
