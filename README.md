@@ -19,33 +19,40 @@ Open the folder in Godot 4.8 and press play. Use the arrow keys, or the on-scree
 
 GitHub Actions builds an `.ipa` on every push to `main`. Download `parcrun-ipa` from the bottom of the run's page.
 
-Without the secrets below it is called `parcrun-unsigned.ipa`, and has to be signed before an iPhone will accept it. To have GitHub sign it, do this once:
+It is called `parcrun-unsigned.ipa`, which a signing service such as appdb can sign and install.
 
-1. Make a key and a certificate request:
+### Uploading to TestFlight
 
-   ```sh
-   openssl genrsa -out ios.key 2048
-   openssl req -new -key ios.key -out ios.csr -subj "/CN=Parcrun"
-   ```
+On the repo's **Actions** tab choose **iOS build**, **Run workflow**, tick **Upload this build to TestFlight**, and run it. The build shows up in App Store Connect after Apple has processed it.
 
-2. On [developer.apple.com](https://developer.apple.com/account/resources/certificates/list):
-   - **Certificates**: add an *Apple Distribution* certificate, upload `ios.csr`, and download the `.cer`.
-   - **Devices**: register the iPhone's UDID.
-   - **Profiles**: add an *Ad Hoc* profile for `com.robotdevl1.parcrun` with that certificate and iPhone, and download it.
+This needs some one-time setup. The secrets belong to the repo's owner, so first run `gh auth switch -u endy128`.
 
-3. Bundle the key and certificate (it asks you to choose a password):
+1. Bundle an *Apple Distribution* certificate and its private key. Choose a password when asked; `-legacy` matters, because Macs cannot open the newer format.
 
    ```sh
-   openssl x509 -inform DER -in distribution.cer -out ios.pem
-   openssl pkcs12 -export -legacy -inkey ios.key -in ios.pem -out ios.p12
-   ```
-
-4. Save them as repository secrets:
-
-   ```sh
-   base64 -w0 ios.p12 | gh secret set IOS_CERT_P12_BASE64
-   base64 -w0 Parcrun.mobileprovision | gh secret set IOS_PROFILE_BASE64
+   openssl pkcs12 -export -legacy -inkey appdb_private.key -in appdb_cert.pem -out parcrun.p12
+   base64 -w0 parcrun.p12 | gh secret set IOS_CERT_P12_BASE64
    gh secret set IOS_CERT_PASSWORD
    ```
 
-The certificate and profile last a year. This repo is public, so anyone signed in to GitHub can download the builds, and an ad hoc build lists the UDIDs of the iPhones it is for.
+2. On [developer.apple.com](https://developer.apple.com/account/resources/profiles/list) add an **App Store Connect** distribution profile for `com.robotdevl1.parcrun` using that certificate. Wildcard and ad hoc profiles do not work here.
+
+   ```sh
+   base64 -w0 Parcrun_App_Store.mobileprovision | gh secret set IOS_APPSTORE_PROFILE_BASE64
+   ```
+
+3. In [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api), under **Users and Access > Integrations**, add a team key with the *App Manager* role. The key can only be downloaded once.
+
+   ```sh
+   gh secret set APPSTORE_KEY_P8 < AuthKey_XXXXXXXXXX.p8
+   gh secret set APPSTORE_KEY_ID      # the XXXXXXXXXX part
+   gh secret set APPSTORE_ISSUER_ID   # shown above the list of keys
+   ```
+
+4. The app has to exist in App Store Connect with the bundle ID `com.robotdevl1.parcrun`.
+
+The certificate and profile last a year. For a new release, raise `config/version` in `project.godot`; build numbers take care of themselves.
+
+### Signing for your own iPhone on GitHub
+
+Optional. With an ad hoc profile (a wildcard one is fine) saved as `IOS_PROFILE_BASE64`, next to the certificate secrets above, every build is signed and called `parcrun.ipa`. This repo is public, so anyone signed in to GitHub can download the builds, and an ad hoc build lists the UDIDs of the iPhones it is for.
