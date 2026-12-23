@@ -11,6 +11,9 @@ const MAX_TURN_DEGREES := 18.0
 const HALF_TURN_SPEED := 60.0 ## Sideways speed at which the car is half turned.
 const TURN_STEP_DEGREES := 3.0 ## Turn in steps, like a sprite sheet would.
 const TURN_RESPONSE := 14.0
+const SKID_SECONDS := 0.6
+const SKID_NUDGE_MIN := 15.0 ## Sideways speed that a puddle adds, either way.
+const SKID_NUDGE_MAX := 35.0
 const FRONT_WHEEL_DEGREES := 18.0
 const WIND := 2.4 ## How much faster the ears and tongue flap while driving.
 const MAX_HITBOX_DEGREES := 6.0 ## The hitbox turns less, to keep the gaps fair.
@@ -23,6 +26,8 @@ var _drift_direction := 0.0
 var _turn := 0.0
 var _steering := 0.0 ## Where the steering wheel is, from -1 to 1.
 var _rolled := 0.0
+var _skid_left := 0.0
+var _grip := 1.0
 
 @onready var _body: Node2D = $Body
 @onready var _hitbox: CollisionShape2D = $Shape
@@ -45,7 +50,11 @@ func steer(direction: float, delta: float) -> void:
 		_drift_direction = signf(direction)
 		if randf() < SQUEALS_PER_SECOND * delta:
 			_tyre_sound.play()
-	velocity_x += (direction * STEER_ACCELERATION + _drift_direction * DRIFT_ACCELERATION) * delta
+	if _skid_left > 0.0:
+		_skid_left -= delta
+		if _skid_left <= 0.0:
+			_grip = 1.0
+	velocity_x += (direction * STEER_ACCELERATION * _grip + _drift_direction * DRIFT_ACCELERATION) * delta
 	position.x += velocity_x * delta
 	if absf(position.x) >= MAX_X:
 		position.x = clampf(position.x, -MAX_X, MAX_X)
@@ -63,7 +72,18 @@ func roll(distance: float) -> void:
 		wheel.frame = int(_rolled)
 
 
+## Slides a little in a random direction, with steering that is weaker or
+## stronger than usual until the tyres dry out.
+func skid() -> void:
+	velocity_x += randf_range(SKID_NUDGE_MIN, SKID_NUDGE_MAX) * (1.0 if randf() < 0.5 else -1.0)
+	_grip = randf_range(0.6, 1.25)
+	_skid_left = SKID_SECONDS
+	_tyre_sound.play()
+
+
 func start() -> void:
+	_grip = 1.0
+	_skid_left = 0.0
 	position.x = 0.0
 	_set_turn(0.0)
 	_set_steering(0.0)

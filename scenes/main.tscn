@@ -12,6 +12,7 @@
 [ext_resource type="Texture2D" path="res://assets/button_right.png" id="10"]
 [ext_resource type="Texture2D" path="res://assets/button_right_pressed.png" id="11"]
 [ext_resource type="AudioStream" path="res://assets/the_field_of_dreams.mp3" id="12"]
+[ext_resource type="PackedScene" path="res://scenes/puddle.tscn" id="13"]
 
 [sub_resource type="RectangleShape2D" id="touch"]
 size = Vector2(80, 96)
@@ -23,6 +24,9 @@ script = ExtResource("1")
 position = Vector2(90, 0)
 
 [node name="Ground" parent="World" instance=ExtResource("2")]
+
+[node name="Puddle" parent="World" instance=ExtResource("13")]
+position = Vector2(0, -1000)
 
 [node name="Hedges" type="Node2D" parent="World"]
 

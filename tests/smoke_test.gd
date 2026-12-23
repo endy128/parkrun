@@ -111,6 +111,7 @@ func _test_screen(screen: String, size: Vector2i) -> void:
 			await _shot(screen + "_play")
 		await process_frame
 	_check(main.score == 5, "%s: scored %d of 5" % [screen, main.score])
+	await _test_puddles(screen, main, dog)
 
 	# Then stop steering properly and make sure it ends.
 	var frames := 0
@@ -128,6 +129,40 @@ func _test_screen(screen: String, size: Vector2i) -> void:
 	_check(main.playing, screen + ": does not crash straight after restarting")
 	Engine.time_scale = 1.0
 	main.free()
+
+
+func _test_puddles(screen: String, main: Node, dog: Dog) -> void:
+	var puddle: Puddle = main.get_node("World/Puddle")
+	main.score = main.PUDDLES_AFTER - 1
+	for i in 100:
+		main._maybe_place_puddle(-200.0)
+	_check(not puddle.visible, screen + ": no puddles before hedge 20")
+	main.score = main.PUDDLES_AFTER
+	for i in 100:
+		main._maybe_place_puddle(-200.0)
+	_check(puddle.visible, screen + ": puddles after hedge 20")
+
+	# Drive over it, with the hedges out of the way.
+	for hedge: Hedge in main._hedges:
+		hedge.position.y -= 5000.0
+	puddle.position.y = dog.position.y - 60.0
+	dog.start()
+	dog.position.x = puddle.position.x
+	var fastest := 0.0
+	for i in 200:
+		await process_frame
+		fastest = maxf(fastest, absf(dog.velocity_x))
+		if dog._skid_left > 0.0 and fastest > 0.0:
+			break
+	_check(fastest >= Dog.SKID_NUDGE_MIN and fastest <= Dog.SKID_NUDGE_MAX + 1.0,
+			"%s: puddle nudges the car a little (%.1f)" % [screen, fastest])
+	await create_timer(0.15).timeout
+	await _shot(screen + "_puddle")
+	await create_timer(Dog.SKID_SECONDS + 0.2).timeout
+	_check(dog._grip == 1.0, screen + ": steering recovers after a puddle")
+	_check(main.playing, screen + ": puddles are not deadly")
+	for hedge: Hedge in main._hedges:
+		hedge.position.y += 5000.0
 
 
 func _touch(button: TouchScreenButton, pressed: bool) -> void:

@@ -202,6 +202,30 @@ def make_hedge():
     c.save("hedge.png")
 
 
+def make_puddle():
+    """Two frames, with the glints of light drifting."""
+    w, h = 38, 24
+    c = Canvas(w * 2, h)
+    lobes = [(19, 12, 13, 8), (10, 13, 8, 6), (28, 11, 8, 6), (23, 16, 8, 5)]
+    depth = lambda x, y: max(1 - ((x - a) / rx) ** 2 - ((y - b) / ry) ** 2 for a, b, rx, ry in lobes)
+    glints = [(9, 11, 5), (17, 7, 7), (24, 13, 6), (15, 16, 4), (30, 9, 3)]
+    for frame in range(2):
+        for y in range(h):
+            for x in range(w):
+                d = depth(x, y)
+                if d >= 0:
+                    wet = depth(x, y - 1) < 0  # the far bank casts a shadow on the water
+                    c.put(frame * w + x, y, "#2c5078" if wet else "#3c78a8" if d < .35 else "#5098c8")
+                elif d > -.3:
+                    c.put(frame * w + x, y, DIRT[0])  # damp earth
+        for i, (x, y, length) in enumerate(glints):
+            x += frame * (1 if i % 2 else -1)
+            for dx in range(length):
+                if depth(x + dx, y) > .1:
+                    c.put(frame * w + x + dx, y, "#f8f8f8" if dx < length // 2 else "#a8e0f0")
+    c.save("puddle.png")
+
+
 # ----------------------------------------------------------- car and dog
 
 CAR = {"K": "#30060c", "1": "#8c1020", "2": "#c81c28", "3": "#f03830", "4": "#f88060", "W": "#f8f0e0", "w": "#d0b8a8",
@@ -479,6 +503,7 @@ if __name__ == "__main__":
     make_grass()
     make_path()
     make_hedge()
+    make_puddle()
     make_car()
     make_wheel()
     make_arms()
