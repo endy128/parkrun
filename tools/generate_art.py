@@ -511,8 +511,8 @@ def make_buttons():
                         if d <= 23.5 and not pressed:
                             c.px[y, x] = (24, 16, 32, 110)
             ink = "#30060c" if pressed else "#f8e030"
-            for i in range(14):  # 20 x 28 pixels, exactly in the middle
-                for x in range(18 + i, 18 + i + 7):
+            for i in range(14):  # 20 x 28 pixels, 3 further out than the middle, which looks more centred
+                for x in range(15 + i, 15 + i + 7):
                     for y in (27 - i, 28 + i):
                         c.put(x if name == "left" else size - 1 - x, y, ink)
             c.save(f"button_{name}{'_pressed' if pressed else ''}.png")
