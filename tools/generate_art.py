@@ -226,6 +226,76 @@ def make_puddle():
     c.save("puddle.png")
 
 
+def make_bone():
+    """Four frames of a bone bobbing over its shadow, with a twinkle."""
+    size = 24
+    c = Canvas(size * 4, size)
+    knobs = [(5.5, 14.5), (9, 18), (14.5, 5.5), (18, 9)]
+    for frame, lift in enumerate((0, 1, 2, 1)):
+        ox = frame * size
+        shaft = [(7.5 + t, 16 - t) for t in np.linspace(0, 8.5, 20)]
+        for x, y in shaft + knobs:
+            blob(c, ox, size, x + 2, y + 3, 2.6, SHADOW)
+        for grow, dx, dy, colour in ((1.2, 0, 0, "#30200c"), (0, 0, 0, "#d0b088"), (-.5, -.5, -.5, "#f8f0d8")):
+            for x, y in shaft:
+                blob(c, ox, size, x + dx, y - lift + dy, 1.8 + grow, colour)
+            for x, y in knobs:
+                blob(c, ox, size, x + dx, y - lift + dy, 2.9 + grow, colour)
+        if frame in (1, 2):
+            reach = frame
+            for d in range(-reach, reach + 1):
+                c.put(ox + 15 + d, 6 - lift, "#ffffff")
+                c.put(ox + 15, 6 - lift + d, "#ffffff")
+    c.save("bone.png")
+
+
+# White hot to cold smoke.
+FIRE = ["#ffffff", "#fff8b0", "#f8e030", "#f8a020", "#f06018", "#c02818", "#701820", "#403038", "#28202c"]
+BLAST_SIZE, BLAST_FRAMES = 128, 14
+
+
+def make_explosion():
+    """A fireball made of puffs that swell, cool down to smoke and burn away from the inside."""
+    size, middle = BLAST_SIZE, BLAST_SIZE / 2
+    c, rnd = Canvas(size * 7, size * 2), random.Random(12)
+    puffs = [(0, 0, 0, 30, 9)]  # x, y, first frame, radius, lifetime
+    for ring, (count, reach, radius, start) in enumerate(((7, 17, 19, 0), (10, 32, 15, 1), (12, 43, 9, 2), (7, 20, 14, 4))):
+        for i in range(count):
+            a = (i + ring * .5) / count * math.tau + rnd.uniform(-.2, .2)
+            r = reach * rnd.uniform(.8, 1.15)
+            puffs.append((math.cos(a) * r, math.sin(a) * r, start + rnd.uniform(0, 1.2),
+                          radius * rnd.uniform(.8, 1.2), rnd.uniform(7, 9.5)))
+    for frame in range(BLAST_FRAMES):
+        ox, oy = frame % 7 * size, frame // 7 * size
+        for x, y, start, radius, life in sorted(puffs, key=lambda puff: -puff[2]):
+            age = (frame + .6 - start) / life
+            if not 0 < age < 1:
+                continue
+            grown = radius * min(1, .45 + age * 2.2)
+            spread = min(1, .35 + age * 1.8)
+            px, py = middle + x * spread, middle + y * spread - age * 5
+            hole = grown * max(0, age - .5) * 2.3
+            for iy in range(max(0, int(py - grown)), min(size, int(py + grown) + 2)):
+                for ix in range(max(0, int(px - grown)), min(size, int(px + grown) + 2)):
+                    d = math.hypot(ix - px, iy - py) / grown
+                    if d > 1 or math.hypot(ix - px - grown * .25, iy - py - grown * .3) < hole:
+                        continue
+                    light = math.hypot(ix - px + grown * .3, iy - py + grown * .35) / grown  # lit from the top left
+                    heat = age * 6.2 + light * 2.4 - .6 + (BAYER[iy % 4, ix % 4] - .5) * .7
+                    c.put(ox + ix, oy + iy, FIRE[max(0, min(len(FIRE) - 1, int(heat)))])
+        if frame < 2:  # spikes of light as it goes off
+            for i in range(12):
+                a, length = i * math.tau / 12 + .13, (34 if i % 2 else 48) + frame * 12
+                for t in np.linspace(0, 1, 80):
+                    r = (1 - t) * 4
+                    x, y = middle + math.cos(a) * length * t, middle + math.sin(a) * length * t
+                    for iy in range(int(y - r), int(y + r) + 1):
+                        for ix in range(int(x - r), int(x + r) + 1):
+                            if 0 <= ix < size and 0 <= iy < size:
+                                c.put(ox + ix, oy + iy, FIRE[0 if t < .5 else 1 if t < .75 else 2])
+    c.save("explosion.png")
+
+
 # ----------------------------------------------------------- car and dog
 
 CAR = {"K": "#30060c", "1": "#8c1020", "2": "#c81c28", "3": "#f03830", "4": "#f88060", "W": "#f8f0e0", "w": "#d0b8a8",
@@ -504,6 +574,8 @@ if __name__ == "__main__":
     make_path()
     make_hedge()
     make_puddle()
+    make_bone()
+    make_explosion()
     make_car()
     make_wheel()
     make_arms()

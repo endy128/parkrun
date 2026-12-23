@@ -13,6 +13,7 @@
 [ext_resource type="Texture2D" path="res://assets/button_right_pressed.png" id="11"]
 [ext_resource type="AudioStream" path="res://assets/the_field_of_dreams.mp3" id="12"]
 [ext_resource type="PackedScene" path="res://scenes/puddle.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://scenes/bone.tscn" id="14"]
 
 [sub_resource type="RectangleShape2D" id="touch"]
 size = Vector2(80, 96)
@@ -28,6 +29,9 @@ position = Vector2(90, 0)
 [node name="Puddle" parent="World" instance=ExtResource("13")]
 position = Vector2(0, -1000)
 
+[node name="Bone" parent="World" instance=ExtResource("14")]
+position = Vector2(0, -1000)
+
 [node name="Hedges" type="Node2D" parent="World"]
 
 [node name="Dog" parent="World" instance=ExtResource("3")]
@@ -35,6 +39,15 @@ position = Vector2(0, 219)
 
 [node name="HUD" type="CanvasLayer" parent="."]
 script = ExtResource("4")
+
+[node name="Fade" type="ColorRect" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0)
 
 [node name="TouchLeft" type="TouchScreenButton" parent="HUD"]
 position = Vector2(8, 256)
@@ -122,7 +135,9 @@ theme_override_constants/separation = 8
 [node name="Story" type="Label" parent="HUD/SafeArea/HelpPanel/Text"]
 layout_mode = 2
 theme_override_fonts/font = ExtResource("6")
-text = "You are a dog and you're driving a car through the park. You can't steer very well, but that's expected because you're a dog!"
+text = "You are a dog and you're driving a car through the park. You can't steer very well, but that's expected because you're a dog!
+
+Grab bones for 3 points and a slower ride."
 horizontal_alignment = 1
 autowrap_mode = 2
 

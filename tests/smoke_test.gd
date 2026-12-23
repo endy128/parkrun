@@ -78,7 +78,10 @@ func _test_screen(screen: String, size: Vector2i) -> void:
 	await _shot(screen + "_menu")
 	_check(main.scroll_speed == main.START_SPEED, screen + ": speed does not creep up in the menu")
 
+	# Pressing start must not move anything.
+	var layout := _layout(main)
 	hud._start()
+	_check(_layout(main) == layout, screen + ": hedges stay put when the game starts")
 	for button: TouchScreenButton in [hud._touch_left, hud._touch_right]:
 		var before := dog.position.x
 		_touch(button, true)
@@ -93,25 +96,30 @@ func _test_screen(screen: String, size: Vector2i) -> void:
 		await process_frame
 		dog.start()
 
-	var tread: int = dog._wheels[0].frame
-	await create_timer(0.03).timeout
-	_check(dog._wheels[0].frame != tread, screen + ": wheels turn")
+	var treads := {}
+	for i in 20:
+		treads[dog._wheels[0].frame] = true
+		await process_frame
+	_check(treads.size() > 1, screen + ": wheels turn")
 
 	# Steer perfectly through some hedges, four times faster than real time.
 	Engine.time_scale = 4.0
+	main._reset_park()
 	hud._start()
-	while main.playing and main.score < 5:
+	while main.playing and main.hedges_passed < 5:
 		var next: Hedge = null
 		for hedge: Hedge in main._hedges:
 			if hedge.position.y < dog.position.y + 50 and (not next or hedge.position.y > next.position.y):
 				next = hedge
 		dog.velocity_x = 0.0
 		dog.position.x = move_toward(dog.position.x, next.position.x, 6.0)
-		if main.score == 2 and _shots:
+		if main.hedges_passed == 2 and _shots:
 			await _shot(screen + "_play")
 		await process_frame
-	_check(main.score == 5, "%s: scored %d of 5" % [screen, main.score])
+	_check(main.hedges_passed == 5, "%s: passed %d of 5" % [screen, main.hedges_passed])
 	await _test_puddles(screen, main, dog)
+	await _test_bones(screen, main, dog)
+	_test_near_miss(screen, main, dog)
 
 	# Then stop steering properly and make sure it ends.
 	var frames := 0
@@ -120,9 +128,23 @@ func _test_screen(screen: String, size: Vector2i) -> void:
 		frames += 1
 		await process_frame
 	_check(not main.playing, screen + ": hitting a hedge ends the game")
-	await create_timer(2.5).timeout
+	_check(dog._explosion.visible, screen + ": the car explodes")
+	if _shots:
+		Engine.time_scale = 1.0
+	for i in 4:
+		await create_timer(0.3).timeout
+		await _shot("%s_crash_%d" % [screen, i])
+	_check(not hud._start_button.visible, screen + ": no restarting in the middle of the explosion")
+	await create_timer(2.0).timeout
 	_check(hud._start_button.visible, screen + ": can play again")
+	_check(dog.position.x == 0.0 and dog._car.modulate == Color.WHITE and not dog._explosion.visible
+			and dog._wheels[0].position == Vector2(-14, -16), screen + ": the car is repaired")
+	_check(main._world.position == main._world_rest(), screen + ": the screen stops shaking")
+	await _shot(screen + "_again")
+	Engine.time_scale = 4.0
+	layout = _layout(main)
 	hud._start()
+	_check(_layout(main) == layout, screen + ": hedges stay put when playing again")
 	_check(main.playing and main.score == 0 and main.scroll_speed == main.START_SPEED, screen + ": restarts cleanly")
 	await process_frame
 	await process_frame
@@ -133,11 +155,12 @@ func _test_screen(screen: String, size: Vector2i) -> void:
 
 func _test_puddles(screen: String, main: Node, dog: Dog) -> void:
 	var puddle: Puddle = main.get_node("World/Puddle")
-	main.score = main.PUDDLES_AFTER - 1
+	main.score = 500 # Bones must not bring the puddles forward.
+	main.hedges_passed = main.PUDDLES_AFTER - 1
 	for i in 100:
 		main._maybe_place_puddle(-200.0)
 	_check(not puddle.visible, screen + ": no puddles before hedge 20")
-	main.score = main.PUDDLES_AFTER
+	main.hedges_passed = main.PUDDLES_AFTER
 	for i in 100:
 		main._maybe_place_puddle(-200.0)
 	_check(puddle.visible, screen + ": puddles after hedge 20")
@@ -163,6 +186,59 @@ func _test_puddles(screen: String, main: Node, dog: Dog) -> void:
 	_check(main.playing, screen + ": puddles are not deadly")
 	for hedge: Hedge in main._hedges:
 		hedge.position.y += 5000.0
+
+
+func _test_bones(screen: String, main: Node, dog: Dog) -> void:
+	var bone: Bone = main.get_node("World/Bone")
+	for i in 100:
+		bone.place(-200.0)
+		_check(absf(bone.position.x) >= 50.0 and absf(bone.position.x) <= Dog.MAX_X, screen + ": bones are off the road but in reach")
+	for hedge: Hedge in main._hedges:
+		hedge.position.y -= 5000.0
+
+	# Staying on the road misses it.
+	bone.position.y = dog.position.y - 60.0
+	dog.start()
+	var before: int = main.score
+	while bone.position.y < dog.position.y + 60.0:
+		dog.velocity_x = 0.0
+		await process_frame
+	_check(main.score == before and bone.available, screen + ": bones cannot be reached from the middle of the road")
+
+	bone.place(dog.position.y - 60.0)
+	dog.start()
+	for i in 300:
+		dog.position.x = bone.position.x
+		dog.velocity_x = 0.0
+		await process_frame
+		if not bone.available:
+			break
+	_check(main.score == before + Bone.POINTS, screen + ": a bone is worth %d" % (main.score - before))
+	await _shot(screen + "_bone")
+	await create_timer(1.0).timeout
+	_check(is_equal_approx(main._pace, main.BONE_PACE), screen + ": a bone slows the game")
+	for i in main.BONE_SLOW_HEDGES:
+		_check(main._slow_hedges > 0, screen + ": still slow after %d hedges" % i)
+		main._on_hedge_passed()
+	await create_timer(1.0).timeout
+	_check(main._pace == 1.0, screen + ": back to full speed after three hedges")
+	_check(main.playing, screen + ": bones are not deadly")
+	for hedge: Hedge in main._hedges:
+		hedge.position.y += 5000.0
+
+
+## The hitboxes must be a couple of pixels inside the art on every side.
+func _test_near_miss(screen: String, main: Node, dog: Dog) -> void:
+	var car: Vector2 = dog._hitbox.shape.size
+	_check(car == Vector2(24, 56), screen + ": car hitbox is inside its 28 x 61 bodywork")
+	var hedge: Hedge = main._hedges[0]
+	var left: CollisionShape2D = hedge.get_node("Hazard/Left")
+	var leaves_end := -217.0 - 180.0 + 356.0 # Sprite position, half its width, last leaf.
+	_check(left.position.x + left.shape.size.x / 2.0 == leaves_end - 2.0, screen + ": hedge hitbox is inside its leaves")
+
+
+func _layout(main: Node) -> Array:
+	return main._hedges.map(func(hedge: Hedge) -> Vector2: return hedge.position)
 
 
 func _touch(button: TouchScreenButton, pressed: bool) -> void:

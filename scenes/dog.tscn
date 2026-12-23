@@ -8,6 +8,8 @@
 [ext_resource type="AudioStream" path="res://assets/stop.wav" id="6"]
 [ext_resource type="Texture2D" path="res://assets/wheel.png" id="7"]
 [ext_resource type="Texture2D" path="res://assets/arms.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/explosion.png" id="9"]
+[ext_resource type="AudioStream" path="res://assets/explosion.wav" id="10"]
 
 [sub_resource type="AtlasTexture" id="head_0"]
 atlas = ExtResource("4")
@@ -46,7 +48,12 @@ animations = [{
 }]
 
 [sub_resource type="RectangleShape2D" id="body"]
-size = Vector2(28, 60)
+size = Vector2(24, 56)
+
+[sub_resource type="Gradient" id="embers"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.35, 0.7)
+colors = PackedColorArray(0.973, 0.878, 0.188, 1, 0.941, 0.376, 0.094, 1, 0.251, 0.188, 0.22, 1)
 
 [node name="Dog" type="Area2D"]
 collision_mask = 0
@@ -99,9 +106,37 @@ autoplay = "default"
 [node name="Shape" type="CollisionShape2D" parent="."]
 shape = SubResource("body")
 
+[node name="Debris" type="CPUParticles2D" parent="."]
+emitting = false
+amount = 44
+lifetime = 1.1
+one_shot = true
+explosiveness = 1.0
+lifetime_randomness = 0.5
+emission_shape = 3
+emission_rect_extents = Vector2(10, 24)
+spread = 180.0
+gravity = Vector2(0, 0)
+initial_velocity_min = 50.0
+initial_velocity_max = 170.0
+damping_min = 60.0
+damping_max = 110.0
+scale_amount_min = 2.0
+scale_amount_max = 4.0
+color_ramp = SubResource("embers")
+
+[node name="Explosion" type="Sprite2D" parent="."]
+visible = false
+texture = ExtResource("9")
+hframes = 7
+vframes = 2
+
 [node name="TyreSound" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("5")
 volume_db = -7.0
 
 [node name="CrashSound" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("6")
+
+[node name="ExplosionSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("10")

@@ -6,7 +6,9 @@ signal start_game
 
 const TOUCH_BUTTON_SIZE := 56.0
 const TOUCH_MARGIN := 8.0
+const FADE_SECONDS := 0.2
 
+@onready var _fade: ColorRect = $Fade
 @onready var _safe_area: Control = $SafeArea
 @onready var _score_label: Label = $SafeArea/ScoreLabel
 @onready var _message: Label = $SafeArea/Message
@@ -32,12 +34,18 @@ func update_score(score: int) -> void:
 	_score_label.text = "Score: %d" % score
 
 
+## Finishes with the park blacked out, ready to be set out again.
 func show_game_over() -> void:
 	_message.text = "Game Over"
 	_message.show()
 	await get_tree().create_timer(1.0).timeout
 	_message.text = "Don't hit the hedges!"
 	await get_tree().create_timer(1.0).timeout
+	await create_tween().tween_property(_fade, "color:a", 1.0, FADE_SECONDS).finished
+
+
+func show_menu() -> void:
+	create_tween().tween_property(_fade, "color:a", 0.0, FADE_SECONDS)
 	_start_button.show()
 	_help_button.show()
 

@@ -7,7 +7,7 @@
 size = Vector2(360, 32)
 
 [sub_resource type="RectangleShape2D" id="gap"]
-size = Vector2(76, 4)
+size = Vector2(84, 4)
 
 [node name="Hedge" type="Node2D"]
 script = ExtResource("1")
@@ -25,11 +25,11 @@ flip_h = true
 collision_layer = 0
 
 [node name="Left" type="CollisionShape2D" parent="Hazard"]
-position = Vector2(-221, -2)
+position = Vector2(-223, -2)
 shape = SubResource("hedge")
 
 [node name="Right" type="CollisionShape2D" parent="Hazard"]
-position = Vector2(221, -2)
+position = Vector2(223, -2)
 shape = SubResource("hedge")
 
 [node name="Gap" type="Area2D" parent="."]

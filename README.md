@@ -1,6 +1,6 @@
 # Parcrun
 
-A simple game written in Godot using GDScript where you control a dog driving a car through a park avoiding hedges. It's like flappy bird but vertical.
+A simple game written in Godot using GDScript where you control a dog driving a car through a park avoiding hedges, and swerving onto the grass for bones. It's like flappy bird but vertical.
 
 The music and sound effects are credited in the game to their owners.
 
@@ -13,12 +13,12 @@ Written for my nephew and niece.
 Open the folder in Godot 4.8 and press play. Use the arrow keys, or the on-screen buttons on a phone.
 
 - `python3 tools/generate_art.py` redraws all the pixel art (needs Pillow and numpy).
+- `python3 tools/generate_sounds.py` remakes the explosion and bone sounds (needs numpy).
 - `godot --headless --path . --script res://tests/smoke_test.gd` plays the game on a range of screen shapes.
 
 ## Possible future additions
 
 - A saved best score
-- Bones to collect
 - Squirrels that distract the dog
 - Unlockable dogs and cars
 

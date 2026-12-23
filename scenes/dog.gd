@@ -18,6 +18,8 @@ const FRONT_WHEEL_DEGREES := 18.0
 const WIND := 2.4 ## How much faster the ears and tongue flap while driving.
 const MAX_HITBOX_DEGREES := 6.0 ## The hitbox turns less, to keep the gaps fair.
 const SQUEALS_PER_SECOND := 1.2
+const EXPLOSION_SECONDS := 1.1
+const SOOT := Color(0.24, 0.21, 0.23)
 
 var velocity_x := 0.0
 
@@ -28,16 +30,27 @@ var _steering := 0.0 ## Where the steering wheel is, from -1 to 1.
 var _rolled := 0.0
 var _skid_left := 0.0
 var _grip := 1.0
+var _explosion_tween: Tween
+var _wheel_places: Array[Vector2] = []
 
 @onready var _body: Node2D = $Body
 @onready var _hitbox: CollisionShape2D = $Shape
 @onready var _wheels: Array[Node] = $Body/Wheels.get_children()
 @onready var _front_wheels: Array[Node2D] = [$Body/Wheels/FrontLeft, $Body/Wheels/FrontRight]
+@onready var _car: Sprite2D = $Body/Car
 @onready var _arms: Sprite2D = $Body/Arms
 @onready var _head: AnimatedSprite2D = $Body/Head
 @onready var _head_rest_x := _head.position.x
 @onready var _tyre_sound: AudioStreamPlayer = $TyreSound
 @onready var _crash_sound: AudioStreamPlayer = $CrashSound
+@onready var _explosion: Sprite2D = $Explosion
+@onready var _explosion_sound: AudioStreamPlayer = $ExplosionSound
+@onready var _debris: CPUParticles2D = $Debris
+
+
+func _ready() -> void:
+	for wheel: Sprite2D in _wheels:
+		_wheel_places.append(wheel.position)
 
 
 func _process(delta: float) -> void:
@@ -81,15 +94,31 @@ func skid() -> void:
 	_tyre_sound.play()
 
 
-func start() -> void:
+## Back to the middle of the road, in one piece.
+func reset() -> void:
+	if _explosion_tween:
+		_explosion_tween.kill()
+	_explosion.hide()
+	_debris.emitting = false
+	_paint(Color.WHITE)
+	for i in _wheels.size():
+		_wheels[i].position = _wheel_places[i]
+		_wheels[i].rotation = 0.0
+	_driving = false
 	_grip = 1.0
 	_skid_left = 0.0
 	position.x = 0.0
 	_set_turn(0.0)
 	_set_steering(0.0)
-	_head.speed_scale = WIND
+	_head.speed_scale = 1.0
+	_head.position.x = _head_rest_x
 	velocity_x = 0.0
 	_drift_direction = 0.0
+
+
+func start() -> void:
+	reset()
+	_head.speed_scale = WIND
 	_driving = true
 
 
@@ -99,6 +128,28 @@ func crash() -> void:
 	_head.position.x = _head_rest_x
 	_tyre_sound.stop()
 	_crash_sound.play()
+	_explode()
+
+
+## Makes no sense, looks great. The dog is fine, just sooty.
+func _explode() -> void:
+	_explosion_sound.play()
+	_debris.restart()
+	_explosion.frame = 0
+	_explosion.show()
+	_explosion_tween = create_tween().set_parallel()
+	_explosion_tween.tween_property(_explosion, "frame", _explosion.hframes * _explosion.vframes - 1, EXPLOSION_SECONDS)
+	_explosion_tween.tween_callback(_explosion.hide).set_delay(EXPLOSION_SECONDS)
+	_explosion_tween.tween_callback(_paint.bind(SOOT)).set_delay(0.2) # Once the flames hide it.
+	for wheel: Sprite2D in _wheels:
+		var landing := wheel.position + wheel.position.normalized().rotated(randf_range(-0.4, 0.4)) * randf_range(28.0, 48.0)
+		_explosion_tween.tween_property(wheel, "position", landing, 0.8).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		_explosion_tween.tween_property(wheel, "rotation", randf_range(-9.0, 9.0), 0.8).set_ease(Tween.EASE_OUT)
+
+
+func _paint(colour: Color) -> void:
+	for part: CanvasItem in [_car, _arms, _head]:
+		part.modulate = colour
 
 
 func _set_turn(degrees: float) -> void:
