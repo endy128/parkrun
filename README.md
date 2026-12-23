@@ -8,6 +8,8 @@ Written for my nephew and niece.
 
 ![screenshot](screenshot.png)
 
+On Android, [download the APK](https://github.com/endy128/parkrun/releases/download/android/parcrun.apk) and open it.
+
 ## Working on it
 
 Open the folder in Godot 4.8 and press play. Use the arrow keys, or the on-screen buttons on a phone.
@@ -23,6 +25,7 @@ The five best scores are saved on the device, in `user://high_scores.cfg`.
 - Squirrels that distract the dog
 - Unlockable dogs and cars
 
-## Building for iPhone
+## Building for phones
 
-See [docs/iphone.md](docs/iphone.md).
+- [iPhone](docs/iphone.md)
+- [Android](docs/android.md)

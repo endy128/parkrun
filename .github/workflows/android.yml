@@ -1,0 +1,106 @@
+name: Android build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency: # a newer push replaces a build that is still going
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GODOT: 4.8-stable
+  TEMPLATES: 4.8.stable
+  RELEASE: https://github.com/godotengine/godot-builds/releases/download/4.8-stable
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Restore Godot
+        id: godot
+        uses: actions/cache@v6
+        with:
+          path: ~/godot-cache
+          key: godot-${{ env.GODOT }}-linux-x86_64-android
+
+      - name: Download Godot
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot-cache "$RUNNER_TEMP/dl" && cd "$RUNNER_TEMP/dl"
+          curl -fsSL --retry 3 "$RELEASE/SHA512-SUMS.txt" -o sums
+          for file in "Godot_v${GODOT}_linux.x86_64.zip" "Godot_v${GODOT}_export_templates.tpz"; do
+            curl -fsSLO --retry 3 "$RELEASE/$file" &
+          done
+          wait
+          for file in Godot_*; do grep " $file\$" sums | sha512sum -c -; done
+          unzip -q Godot_*_linux.x86_64.zip
+          mv Godot_*_linux.x86_64 ~/godot-cache/godot
+          unzip -qj Godot_*_export_templates.tpz templates/android_release.apk templates/version.txt -d ~/godot-cache
+          rm -rf "$RUNNER_TEMP/dl"
+
+      - name: Import assets
+        run: ~/godot-cache/godot --headless --import
+
+      - name: Play the game on every screen shape
+        run: timeout 300 ~/godot-cache/godot --headless --path . --script res://tests/smoke_test.gd
+
+      - name: Export the APK
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: parcrun
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then
+            echo "::error::Add the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD secrets first (see docs/android.md)"
+            exit 1
+          fi
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/release.keystore"
+          trap 'rm -f "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"' EXIT
+          base64 -d <<< "$KEYSTORE" > "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
+          templates=~/.local/share/godot/export_templates/$TEMPLATES
+          mkdir -p "$templates"
+          cp ~/godot-cache/android_release.apk ~/godot-cache/version.txt "$templates/"
+          export JAVA_HOME=$JAVA_HOME_17_X64
+          .github/scripts/export_android.sh ~/godot-cache/godot "$GITHUB_RUN_NUMBER"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: parcrun-apk
+          path: build/parcrun.apk
+          compression-level: 0
+          retention-days: 14
+
+  # One release whose APK is replaced each time, so the download link never changes.
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: parcrun-apk
+      - name: Replace the published APK
+        run: |
+          notes="Open this page on an Android phone, tap **parcrun.apk**, and allow your browser to install apps when asked.
+
+          Build $GITHUB_RUN_NUMBER, from $GITHUB_SHA."
+          if gh release view android >/dev/null 2>&1; then
+            gh release upload android parcrun.apk --clobber
+            gh release edit android --notes "$notes"
+          else
+            gh release create android parcrun.apk --target "$GITHUB_SHA" --title "Parcrun for Android" --notes "$notes"
+          fi

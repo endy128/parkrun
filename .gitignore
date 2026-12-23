@@ -4,6 +4,7 @@
 
 # Signing files must never end up in this public repo
 *.p12
+*.keystore
 *.key
 *.csr
 *.cer
