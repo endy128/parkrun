@@ -6,27 +6,43 @@
 [ext_resource type="Texture2D" path="res://assets/dog_head.png" id="4"]
 [ext_resource type="AudioStream" path="res://assets/tyres.wav" id="5"]
 [ext_resource type="AudioStream" path="res://assets/stop.wav" id="6"]
+[ext_resource type="Texture2D" path="res://assets/wheel.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/arms.png" id="8"]
 
-[sub_resource type="AtlasTexture" id="head_up"]
+[sub_resource type="AtlasTexture" id="head_0"]
 atlas = ExtResource("4")
-region = Rect2(0, 0, 28, 26)
+region = Rect2(0, 0, 32, 28)
 
-[sub_resource type="AtlasTexture" id="head_down"]
+[sub_resource type="AtlasTexture" id="head_1"]
 atlas = ExtResource("4")
-region = Rect2(28, 0, 28, 26)
+region = Rect2(32, 0, 32, 28)
+
+[sub_resource type="AtlasTexture" id="head_2"]
+atlas = ExtResource("4")
+region = Rect2(64, 0, 32, 28)
+
+[sub_resource type="AtlasTexture" id="head_3"]
+atlas = ExtResource("4")
+region = Rect2(96, 0, 32, 28)
 
 [sub_resource type="SpriteFrames" id="head"]
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": SubResource("head_up")
+"texture": SubResource("head_0")
 }, {
 "duration": 1.0,
-"texture": SubResource("head_down")
+"texture": SubResource("head_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("head_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("head_3")
 }],
 "loop": true,
 "name": &"default",
-"speed": 3.0
+"speed": 5.0
 }]
 
 [sub_resource type="RectangleShape2D" id="body"]
@@ -44,8 +60,36 @@ modulate = Color(1, 1, 1, 0.4)
 position = Vector2(3, 4)
 texture = ExtResource("3")
 
+[node name="Wheels" type="Node2D" parent="Body"]
+
+[node name="FrontLeft" type="Sprite2D" parent="Body/Wheels"]
+position = Vector2(-14, -16)
+texture = ExtResource("7")
+hframes = 8
+
+[node name="FrontRight" type="Sprite2D" parent="Body/Wheels"]
+position = Vector2(14, -16)
+texture = ExtResource("7")
+hframes = 8
+
+[node name="BackLeft" type="Sprite2D" parent="Body/Wheels"]
+position = Vector2(-14, 17)
+texture = ExtResource("7")
+hframes = 8
+
+[node name="BackRight" type="Sprite2D" parent="Body/Wheels"]
+position = Vector2(14, 17)
+texture = ExtResource("7")
+hframes = 8
+
 [node name="Car" type="Sprite2D" parent="Body"]
 texture = ExtResource("2")
+
+[node name="Arms" type="Sprite2D" parent="Body"]
+position = Vector2(0, 3)
+texture = ExtResource("8")
+hframes = 5
+frame = 2
 
 [node name="Head" type="AnimatedSprite2D" parent="Body"]
 position = Vector2(0, 9)

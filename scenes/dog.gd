@@ -11,6 +11,8 @@ const MAX_TURN_DEGREES := 18.0
 const HALF_TURN_SPEED := 60.0 ## Sideways speed at which the car is half turned.
 const TURN_STEP_DEGREES := 3.0 ## Turn in steps, like a sprite sheet would.
 const TURN_RESPONSE := 14.0
+const FRONT_WHEEL_DEGREES := 18.0
+const WIND := 2.4 ## How much faster the ears and tongue flap while driving.
 const MAX_HITBOX_DEGREES := 6.0 ## The hitbox turns less, to keep the gaps fair.
 const SQUEALS_PER_SECOND := 1.2
 
@@ -19,9 +21,14 @@ var velocity_x := 0.0
 var _driving := false
 var _drift_direction := 0.0
 var _turn := 0.0
+var _steering := 0.0 ## Where the steering wheel is, from -1 to 1.
+var _rolled := 0.0
 
 @onready var _body: Node2D = $Body
 @onready var _hitbox: CollisionShape2D = $Shape
+@onready var _wheels: Array[Node] = $Body/Wheels.get_children()
+@onready var _front_wheels: Array[Node2D] = [$Body/Wheels/FrontLeft, $Body/Wheels/FrontRight]
+@onready var _arms: Sprite2D = $Body/Arms
 @onready var _head: AnimatedSprite2D = $Body/Head
 @onready var _head_rest_x := _head.position.x
 @onready var _tyre_sound: AudioStreamPlayer = $TyreSound
@@ -44,13 +51,23 @@ func steer(direction: float, delta: float) -> void:
 		position.x = clampf(position.x, -MAX_X, MAX_X)
 		velocity_x = 0.0
 	_head.position.x = _head_rest_x + signf(direction) # Lean into the turn.
+	_set_steering(move_toward(_steering, direction, 10.0 * delta))
 	var target := MAX_TURN_DEGREES * velocity_x / (absf(velocity_x) + HALF_TURN_SPEED)
 	_set_turn(lerpf(_turn, target, 1.0 - exp(-TURN_RESPONSE * delta)))
+
+
+## Rolls the wheels along as the road goes by.
+func roll(distance: float) -> void:
+	_rolled = fposmod(_rolled + distance, _wheels[0].hframes)
+	for wheel: Sprite2D in _wheels:
+		wheel.frame = int(_rolled)
 
 
 func start() -> void:
 	position.x = 0.0
 	_set_turn(0.0)
+	_set_steering(0.0)
+	_head.speed_scale = WIND
 	velocity_x = 0.0
 	_drift_direction = 0.0
 	_driving = true
@@ -58,6 +75,7 @@ func start() -> void:
 
 func crash() -> void:
 	_driving = false
+	_head.speed_scale = 1.0
 	_head.position.x = _head_rest_x
 	_tyre_sound.stop()
 	_crash_sound.play()
@@ -67,3 +85,10 @@ func _set_turn(degrees: float) -> void:
 	_turn = degrees
 	_body.rotation_degrees = snappedf(degrees, TURN_STEP_DEGREES)
 	_hitbox.rotation_degrees = clampf(degrees, -MAX_HITBOX_DEGREES, MAX_HITBOX_DEGREES)
+
+
+func _set_steering(amount: float) -> void:
+	_steering = amount
+	_arms.frame = roundi(amount * 2.0) + 2
+	for wheel in _front_wheels:
+		wheel.rotation_degrees = amount * FRONT_WHEEL_DEGREES

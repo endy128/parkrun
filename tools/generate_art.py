@@ -238,30 +238,31 @@ ggggGGGGGGGHHK
 ssssSggggGGGHKKKK
 IIIIIssssgggHK221K
 IIIIIIIIIssgH1111K
-IRRRRRIIIIIKK1KKK
-RIIIIIRRIIIIK1K
-IIIIKTTKIIIIK1K
-IIIKTTTTKIIIK1K
-IIIITTTTKIIIK1K
-IIIIKBBBBKIIK1K
-SSSSKBBBBKIIK1K
-SSsSSKBBBKIIK1K
-SSsSSKBBBKIIK1K
-SSsSSKBBBKIIK1K
-SSsSKBBBBKIIK1K
-KKKKBBBBBKIIK1K
-BBBBBBBBBbKIK1K
-BBBBBBBBBbKIK1K
-BBBBBBBBbbKIK1K
-NNBBBBBbbKIIK1K
-NNNNNNnKKIIIK1K
-NNHNNnKsKIIIK1K
-nNNNnKssKIIKK1K
-KnNnKssKIIK221K
-.KKKKKKKKK2221K
-3WWKNK2222221K
-2WWKnK2222221K
-2WWwK22222211K
+IIIIIIIIIIIKK1KKK
+IIIIIIIIIIIIK1K
+IIIIIIIIIIIIK1K
+IIIIIIIIIIIIK1K
+IIIIIIIIIIIIK1K
+IIIIIIIIIIIIK1K
+IIIIIIIIIIIIK1K
+IIIIIIIIIIIIK1K
+IIIIIIIIIIIIK1K
+SSsSSSsSSKIIK1K
+SSsSSSsSSKIIK1K
+SSsSSSsSSKIIK1K
+SSsSSSsSSKIIK1K
+SSsSSSsSSKIIK1K
+SSsSSSsSSKIIK1K
+SSsSSSsSSKIIK1K
+SSsSSSsSSKIIK1K
+SSsSSSsSSKIIK1K
+SSsSSSsSSKIIK1K
+SSsSSSsSSKIIK1K
+KKKKKKKKKIK221K
+KKKKKKKKKK2221K
+3WWWN22222221K
+2WWWN22222221K
+2WWWn22222211K
 2WW222222221K
 2WW222222221K
 2WW222222211K
@@ -313,37 +314,91 @@ def mirrored(canvas, centre, y, half, palette):
 
 def make_car():
     c = Canvas(40, 68)
-    for y in (10, 43):  # wheels
-        c.rows(3, y, ["KKKKKK", "KgKKKK", "KggKKK", "KKKKKK"] * 4, {"K": "#181820", "g": "#505060"})
-        c.rows(31, y, ["KKKKKK", "KKKKgK", "KKKggK", "KKKKKK"] * 4, {"K": "#181820", "g": "#505060"})
     mirrored(c, 20, 3, CAR_HALF, CAR)
     for y in range(8, 21):  # glint down one side of the bonnet only
         c.put(11, y, CAR["4"] if y < 17 else CAR["3"])
+    torso = ["BBBBBKKK", "BBBBBBBBK", "BBBBBBBbK", "BBBBBBBbK", "BBBBBBbbK", "NNBBBbbKK", "NNNNNnK", "nNNnKK", "KKKK"]
+    mirrored(c, 20, 41, torso, CAR)
+    c.save("car.png")
+
     shadow = Canvas(40, 68)
     shadow.px[c.px[..., 3] > 0] = rgba("#10240c")
-    c.save("car.png")
+    for x in (3, 31):  # the wheels cast one too
+        for y in (10, 43):
+            shadow.px[y:y + 16, x:x + 6] = rgba("#10240c")
     shadow.save("car_shadow.png")
 
 
+def make_wheel():
+    """Eight frames, each rolling the tread on by one pixel."""
+    frames, w, h = 8, 6, 16
+    c = Canvas(w * frames, h)
+    tread = ["kkkkkk", "kggggk", "kgkkgk", "kkkkkk", "kkkkkk", "kgkkgk", "kkggkk", "kkkkkk"]
+    for frame in range(frames):
+        for y in range(h):
+            for x in range(w):
+                key = tread[(y + frame) % 8][x]
+                edge = x in (0, w - 1) or y in (0, h - 1)
+                c.put(frame * w + x, y, "#101018" if edge else {"k": "#282830", "g": "#686878"}[key])
+    c.save("wheel.png")
+
+
+def make_arms():
+    """Paws on the steering wheel. Frames: hard left, left, straight on, right, hard right."""
+    w, h = 26, 24
+    c = Canvas(w * 5, h)
+    for frame in range(5):
+        turn = (frame - 2) * 22  # degrees
+        ox, cx, cy = frame * w, 12.5, 7
+        for i in range(120):  # steering wheel
+            a = i * math.tau / 120
+            c.put(ox + round(cx + math.cos(a) * 7.5), round(cy + math.sin(a) * 4), CAR["R"])
+        paws = []
+        for side in (-1, 1):
+            a = math.radians(turn) + (math.pi if side < 0 else 0)
+            paws.append((cx + math.cos(a) * 8, cy + 1 + math.sin(a) * 6))
+        for colour, radius in ((CAR["K"], 2.6), (CAR["B"], 1.6)):
+            for side, (px, py) in zip((-1, 1), paws):
+                points = [(cx + side * 7, 20), (cx + side * 9.5, 14 + (py - cy) * .4), (px, py)]
+                for (x0, y0), (x1, y1) in zip(points, points[1:]):
+                    for t in np.linspace(0, 1, 24):
+                        blob(c, ox, w, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, radius, colour)
+        for px, py in paws:
+            blob(c, ox, w, px, py, 2.9, CAR["K"])
+            blob(c, ox, w, px, py, 2.1, CAR["T"])
+    c.save("arms.png")
+
+
+def blob(c, ox, w, x, y, r, colour):
+    """A filled circle that stays inside its own frame of a sprite sheet."""
+    for py in range(math.floor(y - r), math.ceil(y + r) + 1):
+        for px in range(max(0, math.floor(x - r)), min(w - 1, math.ceil(x + r)) + 1):
+            if (px - x) ** 2 + (py - y) ** 2 <= r * r:
+                c.put(ox + px, py, colour)
+
+
+# The tongue streams out sideways and ripples. It hangs off the right of the snout.
+TONGUES = [["KKK.", "PPPK", "PpPK", "KPPK", ".KK."], ["KKKK.", "PPPPK", "PppPK", "KKPPK", "..KK."],
+           ["KKK..", "PPPK.", "PpPPK", "KKPPK", "..KK."], ["KKKK", "PPPK", "PpKK", "PPK.", "KK.."]]
+EAR_FLAP = [(0, 0), (0, -1), (1, -2), (0, 1)]  # how far out and down the ears are
+
+
 def make_dog():
-    """Two frames: ears up, ears down."""
-    sheet = Canvas(56, 26)
-    for frame in range(2):
-        rows = [list(r.ljust(12, ".")) for r in DOG_HALF] + [["."] * 12]
-        if frame:
-            for x in range(7, 12):
-                column = [r[x] for r in rows]
-                for y in range(13, len(rows)):
-                    rows[y][x] = column[y - 1]
-                rows[12][x] = "."
-        centre = 14 + frame * 28
-        mirrored(sheet, centre, 2, ["".join(r) for r in rows], DOG)
-        sheet.put(centre - 2, 2, DOG["W"])  # shine on the nose and goggles
+    """Four frames of ears and tongue flapping in the wind."""
+    w, h = 32, 28
+    sheet = Canvas(w * 4, h)
+    head = [row[:7] if y >= 12 else row for y, row in enumerate(DOG_HALF)]
+    ears = [("......" + row[6:]) if y >= 12 else "" for y, row in enumerate(DOG_HALF)]
+    for frame, (out, down) in enumerate(EAR_FLAP):
+        centre = 16 + frame * w
+        mirrored(sheet, centre, 3 + down, ["." * out + row for row in ears], DOG)
+        mirrored(sheet, centre, 3, head, DOG)
+        sheet.put(centre - 2, 3, DOG["W"])  # shine on the nose and goggles
         for side in (-5, 2):
-            sheet.put(centre + side, 11, DOG["W"])
-            sheet.put(centre + side + 1, 11, DOG["W"])
             sheet.put(centre + side, 12, DOG["W"])
-        sheet.rows(centre + 4, 6 + frame, ["KKK", "PPPK", "PPpK", "PPPK", "KKK"][:5 - frame], DOG)
+            sheet.put(centre + side + 1, 12, DOG["W"])
+            sheet.put(centre + side, 13, DOG["W"])
+        sheet.rows(centre + 4, 7, TONGUES[frame], DOG)
     sheet.save("dog_head.png")
 
 
@@ -425,6 +480,8 @@ if __name__ == "__main__":
     make_path()
     make_hedge()
     make_car()
+    make_wheel()
+    make_arms()
     make_dog()
     make_buttons()
     make_font("font_small", 1)

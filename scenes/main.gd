@@ -39,6 +39,7 @@ func _process(delta: float) -> void:
 	scroll_speed += SPEED_UP * delta
 	var distance := scroll_speed * delta
 	_ground.scroll(distance)
+	_dog.roll(distance)
 	for hedge in _hedges:
 		hedge.position.y += distance
 	_recycle_hedges()

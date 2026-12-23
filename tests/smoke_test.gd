@@ -86,11 +86,16 @@ func _test_screen(screen: String, size: Vector2i) -> void:
 			await process_frame
 		_check((dog.position.x - before) * (-1 if button == hud._touch_left else 1) > 0,
 				"%s: %s steers the car" % [screen, button.name])
+		_check(dog._arms.frame != 2, "%s: %s moves the paws" % [screen, button.name])
 		if button == hud._touch_right:
 			await _shot(screen + "_touch")
 		_touch(button, false)
 		await process_frame
 		dog.start()
+
+	var tread: int = dog._wheels[0].frame
+	await create_timer(0.03).timeout
+	_check(dog._wheels[0].frame != tread, screen + ": wheels turn")
 
 	# Steer perfectly through some hedges, four times faster than real time.
 	Engine.time_scale = 4.0
