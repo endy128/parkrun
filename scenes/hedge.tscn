@@ -1,57 +1,40 @@
-[gd_scene load_steps=8 format=3 uid="uid://dtgj5yctl0ny4"]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/hedge.gd" id="1"]
-[ext_resource type="Texture2D" uid="uid://vvxdreibt5hs" path="res://assets/hedge.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/hedge.png" id="2"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_3pbaq"]
-size = Vector2(178.5, 32)
+[sub_resource type="RectangleShape2D" id="hedge"]
+size = Vector2(360, 32)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_fg6jg"]
-size = Vector2(178, 33)
-
-[sub_resource type="RectangleShape2D" id="5"]
+[sub_resource type="RectangleShape2D" id="gap"]
 size = Vector2(76, 4)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_p0eu1"]
-size = Vector2(175, 27.5)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_yldq5"]
-size = Vector2(174, 29)
-
-[node name="hedge" type="CharacterBody2D"]
-scale = Vector2(2, 2)
+[node name="Hedge" type="Node2D"]
 script = ExtResource("1")
 
-[node name="left" type="Sprite2D" parent="."]
-position = Vector2(-130, 0)
+[node name="Left" type="Sprite2D" parent="."]
+position = Vector2(-217, 0)
 texture = ExtResource("2")
 
-[node name="right" type="Sprite2D" parent="."]
-position = Vector2(130, 0)
-scale = Vector2(-1, 1)
+[node name="Right" type="Sprite2D" parent="."]
+position = Vector2(217, 0)
 texture = ExtResource("2")
+flip_h = true
 
-[node name="Area2D" type="Area2D" parent="."]
+[node name="Hazard" type="Area2D" parent="."]
+collision_layer = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D"]
-position = Vector2(-130.75, 0)
-shape = SubResource("RectangleShape2D_3pbaq")
+[node name="Left" type="CollisionShape2D" parent="Hazard"]
+position = Vector2(-221, -2)
+shape = SubResource("hedge")
 
-[node name="CollisionShape2D2" type="CollisionShape2D" parent="Area2D"]
-position = Vector2(131, 0)
-shape = SubResource("RectangleShape2D_fg6jg")
+[node name="Right" type="CollisionShape2D" parent="Hazard"]
+position = Vector2(221, -2)
+shape = SubResource("hedge")
 
-[node name="point" type="Area2D" parent="."]
-position = Vector2(-0.5, 0)
+[node name="Gap" type="Area2D" parent="."]
+collision_layer = 0
 
-[node name="point" type="CollisionShape2D" parent="point"]
-position = Vector2(0.5, 0)
-shape = SubResource("5")
-
-[node name="left2" type="CollisionShape2D" parent="."]
-position = Vector2(-131, -0.25)
-shape = SubResource("RectangleShape2D_p0eu1")
-
-[node name="right2" type="CollisionShape2D" parent="."]
-position = Vector2(131, -0.5)
-shape = SubResource("RectangleShape2D_yldq5")
+[node name="Shape" type="CollisionShape2D" parent="Gap"]
+position = Vector2(0, -2)
+shape = SubResource("gap")

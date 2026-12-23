@@ -1,9 +1,19 @@
-
-# Godot-specific ignores
+# Godot's local cache, rebuilt on import
+.godot/
 .import/
-export.cfg
-export_presets.cfg
 
-# Mono-specific ignores
-.mono/
-data_*/
+# Signing files must never end up in this public repo
+*.p12
+*.key
+*.csr
+*.cer
+*.mobileprovision
+
+# Builds
+build/
+*.ipa
+*.apk
+*.idsig
+
+__pycache__/
+.DS_Store
