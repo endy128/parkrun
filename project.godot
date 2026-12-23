@@ -11,26 +11,22 @@ config_version=5
 [application]
 
 config/name="Parcrun"
-config/version="1.0"
+config/version="1.1"
 run/main_scene="res://scenes/main.tscn"
-config/features=PackedStringArray("4.3")
-
-[autoload]
-
-Game_Vars="*res://Playersingleton.gd"
+config/features=PackedStringArray("4.8", "Mobile")
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.2627451, 0.5882353, 0.22745098, 1)
+config/icon="res://app_icon/ios/ios_1024x1024.png"
 
 [display]
 
-window/size/viewport_width=360
-window/size/viewport_height=760
-window/size/resizable=false
+window/size/viewport_width=180
+window/size/viewport_height=320
+window/size/window_width_override=540
+window/size/window_height_override=1170
 window/stretch/mode="viewport"
-window/stretch/aspect="expand"
+window/stretch/aspect="ignore"
 window/handheld/orientation=1
-
-[gui]
-
-common/drop_mouse_on_gui_input_disabled=true
 
 [input]
 
@@ -45,10 +41,13 @@ right={
 ]
 }
 
-[physics]
+[layer_names]
 
-common/enable_pause_aware_picking=true
+2d_physics/layer_1="dog"
 
 [rendering]
 
+renderer/rendering_method="mobile"
+textures/canvas_textures/default_texture_filter=0
 textures/vram_compression/import_etc2_astc=true
+2d/snap/snap_2d_transforms_to_pixel=true
