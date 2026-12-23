@@ -12,6 +12,8 @@
 # Builds
 build/
 *.ipa
+*.apk
+*.idsig
 
 __pycache__/
 .DS_Store
